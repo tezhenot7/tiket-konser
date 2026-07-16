@@ -8,7 +8,8 @@ Route::get('/', function () {
 });
 
 Route::post('/register-ticket', [TicketController::class, 'registerTicket']);
-Route::get('/payment/{ticket}', [TicketController::class, 'showPaymentPage'])->name('showPaymentPage');
+Route::get('/payment/{ticket}/summary', [TicketController::class, 'showPaymentPage'])->name('showPaymentPage');
+Route::post('/payment/{ticket}/initiate', [TicketController::class, 'initiateMidtransSnap'])->name('initiateMidtransSnap');
 Route::get('/payment/success', [TicketController::class, 'paymentSuccess'])->name('paymentSuccess');
 Route::get('/payment/pending', [TicketController::class, 'paymentPending'])->name('paymentPending');
 Route::get('/payment/error', [TicketController::class, 'paymentError'])->name('paymentError');

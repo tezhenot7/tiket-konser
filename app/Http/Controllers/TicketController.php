@@ -8,7 +8,7 @@ use App\Models\Ticket;
 use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Notification;
-
+use Illuminate\Support\Facades\Log; // Import Log facade
 
 class TicketController extends Controller
 {
@@ -57,6 +57,11 @@ class TicketController extends Controller
 
     public function showPaymentPage(Ticket $ticket)
     {
+        return view('payment_summary', compact('ticket'));
+    }
+
+    public function initiateMidtransSnap(Ticket $ticket)
+    {
         // Prepare Midtrans transaction details
         $params = array(
             'transaction_details' => array(
@@ -81,7 +86,7 @@ class TicketController extends Controller
         try {
             $snapToken = Snap::getSnapToken($params);
         } catch (\Exception $e) {
-            \Log::error('Midtrans Snap Error: ' . $e->getMessage());
+            Log::error('Midtrans Snap Error: ' . $e->getMessage());
             return back()->with('error', 'Gagal memuat halaman pembayaran. Silakan coba lagi.');
         }
 
@@ -150,6 +155,8 @@ class TicketController extends Controller
 
     public function midtransNotification(Request $request)
     {
+        Log::info('Midtrans Notification received', $request->all());
+
         $notif = new Notification();
         $transaction = $notif->transaction_status;
         $type = $notif->payment_type;
@@ -159,6 +166,7 @@ class TicketController extends Controller
         $ticket = Ticket::where('id_tiket', $orderId)->first();
 
         if (!$ticket) {
+            Log::warning('Midtrans Notification: Ticket not found for order_id ' . $orderId);
             return response()->json(['message' => 'Ticket not found'], 404);
         }
 
@@ -183,6 +191,7 @@ class TicketController extends Controller
         }
 
         $ticket->save();
+        Log::info('Midtrans Notification: Ticket status updated to ' . $ticket->status . ' for order_id ' . $orderId);
         return response()->json(['message' => 'Notification processed successfully']);
     }
 }
