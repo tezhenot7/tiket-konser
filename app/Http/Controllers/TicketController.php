@@ -9,6 +9,9 @@ use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Notification;
 use Illuminate\Support\Facades\Log; // Import Log facade
+use Barryvdh\DomPDF\Facade\Pdf;
+
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class TicketController extends Controller
 {
@@ -99,9 +102,16 @@ class TicketController extends Controller
         $statusCode = $request->query('status_code');
         $transactionStatus = $request->query('transaction_status');
 
-        $ticket = Ticket::where('id_tiket', $orderId)->first();
+        $ticket = Ticket::where('id_tiket', $orderId)->firstOrFail();
 
-        return view('payment-status', ['status' => 'success', 'ticket' => $ticket]);
+        // Generate QR Code
+        $qrCode = QrCode::size(200)->generate($ticket->id_tiket);
+
+        return view('payment-status', [
+            'status' => 'success',
+            'ticket' => $ticket,
+            'qrCode' => $qrCode,
+        ]);
     }
 
     public function paymentPending(Request $request)
@@ -112,38 +122,10 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('id_tiket', $orderId)->first();
 
-        return redirect()->route('showVaConfirmation', ['ticket' => $ticket->id]);
+        return view('internal_confirmation', ['ticket' => $ticket]);
     }
 
 
-    public function showVaConfirmationPage(Ticket $ticket)
-    {
-        return view('va_confirmation', compact('ticket'));
-    }
-
-    public function processVaConfirmation(Request $request, Ticket $ticket)
-    {
-        $request->validate(['va_input' => 'required|string']);
-
-        $isCorrect = false;
-        if ($ticket->va_number && $request->va_input === $ticket->va_number) {
-            $isCorrect = true;
-        } elseif ($ticket->bill_key && $request->va_input === $ticket->bill_key) {
-            $isCorrect = true;
-        }
-
-        if ($isCorrect) {
-            $ticket->status = 'paid';
-            $ticket->save();
-            return redirect()->route('paymentSuccess', [
-                'order_id' => $ticket->id_tiket,
-                'status_code' => '200',
-                'transaction_status' => 'settlement'
-            ]);
-        }
-
-        return back()->with('error', 'Nomor Virtual Account atau Bill Key yang Anda masukkan salah. Silakan coba lagi.');
-    }
 
     public function paymentError(Request $request)
     {
@@ -196,5 +178,31 @@ class TicketController extends Controller
         $ticket->save();
         Log::info('Midtrans Notification: Ticket status updated to ' . $ticket->status . ' for order_id ' . $orderId);
         return response()->json(['message' => 'Notification processed successfully']);
+    }
+
+    public function simulateSuccess(Ticket $ticket)
+    {
+        // Update ticket status to 'paid'
+        $ticket->status = 'paid';
+        $ticket->save();
+
+        // Redirect to the success page
+        return redirect()->route('paymentSuccess', [
+            'order_id' => $ticket->id_tiket,
+            'status_code' => '200',
+            'transaction_status' => 'settlement'
+        ]);
+    }
+
+    public function downloadTicket(Ticket $ticket)
+    {
+        // Generate QR Code
+        $qrCode = QrCode::size(200)->generate($ticket->id_tiket);
+
+        // Load view and generate PDF
+        $pdf = Pdf::loadView('ticket', compact('ticket', 'qrCode'));
+
+        // Download the PDF
+        return $pdf->download('tiket-' . $ticket->id_tiket . '.pdf');
     }
 }

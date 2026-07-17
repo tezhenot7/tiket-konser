@@ -65,24 +65,29 @@
     <body>
         <div class="container status-{{ $status }}">
              @if($status == 'success')
-                 <h1>Pembayaran Berhasil!</h1>
-                 <p>Terima kasih atas pembayaran Anda. Tiket Anda sudah dikonfirmasi.</p>
-             @else
-                 <h1>Pembayaran Gagal</h1>
-                 <p>Terjadi kesalahan saat memproses pembayaran Anda. Silakan coba lagi.</p>
-             @endif
+    <h1>Pembayaran Berhasil!</h1>
+    <p>Terima kasih! Tiket Anda telah berhasil dibuat.</p>
+    
+    <div class="ticket-display">
+        @include('ticket', ['ticket' => $ticket, 'qrCode' => $qrCode])
+    </div>
 
-            @if(isset($ticket))
-                <div class="details">
-                    <p><strong>ID Tiket:</strong> {{ $ticket->id_tiket }}</p>
-                    <p><strong>Nama Pemesan:</strong> {{ $ticket->nama_lengkap }}</p>
-                    <p><strong>Jenis Tiket:</strong> {{ $ticket->jenis_tiket }}</p>
-                    <p><strong>Total Pembayaran:</strong> Rp{{ number_format($ticket->total_pembayaran, 0, ',', '.') }}</p>
-                    <p><strong>Status Pembayaran:</strong> {{ ucfirst($ticket->status) }}</p>
-                </div>
-            @endif
+    <div class="actions">
+        <a href="{{ route('downloadTicket', $ticket) }}" class="button download">Unduh Tiket (PDF)</a>
+        <button onclick="window.print()" class="button print">Cetak Tiket</button>
+    </div>
 
-            <a href="/" class="back-home">Kembali ke Home</a>
+@elseif($status == 'pending')
+    <h1>Pembayaran Pending</h1>
+    <p>Pembayaran Anda sedang menunggu konfirmasi. Kami akan memberitahu Anda setelah pembayaran selesai.</p>
+
+@else
+    <h1>Pembayaran Gagal</h1>
+    <p>Maaf, terjadi kesalahan saat memproses pembayaran Anda. Silakan coba lagi nanti.</p>
+@endif
+
+<a href="/" class="back-home">Kembali ke Beranda</a>
+
         </div>
     </body>
 </html>
