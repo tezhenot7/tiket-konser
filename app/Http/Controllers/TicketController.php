@@ -101,22 +101,6 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('id_tiket', $orderId)->first();
 
-        // Check if ticket exists and update its status based on Midtrans response
-        if ($ticket) {
-            if ($transactionStatus === 'settlement') {
-                $ticket->status = 'paid';
-            } else if ($transactionStatus === 'pending') {
-                $ticket->status = 'pending';
-            } else if ($transactionStatus === 'expire') {
-                $ticket->status = 'expired';
-            } else if ($transactionStatus === 'cancel' || $transactionStatus === 'deny') {
-                $ticket->status = 'cancelled';
-            } else {
-                $ticket->status = 'failed';
-            }
-            $ticket->save();
-        }
-
         return view('payment-status', ['status' => 'success', 'ticket' => $ticket]);
     }
 
@@ -128,12 +112,37 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('id_tiket', $orderId)->first();
 
-        // Update status for pending page view
-        if ($ticket) {
-            $ticket->status = 'pending';
-            $ticket->save();
+        return redirect()->route('showVaConfirmation', ['ticket' => $ticket->id]);
+    }
+
+
+    public function showVaConfirmationPage(Ticket $ticket)
+    {
+        return view('va_confirmation', compact('ticket'));
+    }
+
+    public function processVaConfirmation(Request $request, Ticket $ticket)
+    {
+        $request->validate(['va_input' => 'required|string']);
+
+        $isCorrect = false;
+        if ($ticket->va_number && $request->va_input === $ticket->va_number) {
+            $isCorrect = true;
+        } elseif ($ticket->bill_key && $request->va_input === $ticket->bill_key) {
+            $isCorrect = true;
         }
-        return view('payment-status', ['status' => 'pending', 'ticket' => $ticket]);
+
+        if ($isCorrect) {
+            $ticket->status = 'paid';
+            $ticket->save();
+            return redirect()->route('paymentSuccess', [
+                'order_id' => $ticket->id_tiket,
+                'status_code' => '200',
+                'transaction_status' => 'settlement'
+            ]);
+        }
+
+        return back()->with('error', 'Nomor Virtual Account atau Bill Key yang Anda masukkan salah. Silakan coba lagi.');
     }
 
     public function paymentError(Request $request)
@@ -143,12 +152,6 @@ class TicketController extends Controller
         $transactionStatus = $request->query('transaction_status');
 
         $ticket = Ticket::where('id_tiket', $orderId)->first();
-
-        // Update status for error page view
-        if ($ticket) {
-            $ticket->status = 'failed';
-            $ticket->save();
-        }
 
         return view('payment-status', ['status' => 'error', 'ticket' => $ticket]);
     }

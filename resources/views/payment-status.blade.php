@@ -64,16 +64,13 @@
     </head>
     <body>
         <div class="container status-{{ $status }}">
-            @if($status == 'success')
-                <h1>Pembayaran Berhasil!</h1>
-                <p>Terima kasih atas pembayaran Anda. Tiket Anda sudah dikonfirmasi.</p>
-            @elseif($status == 'pending')
-                <h1>Pembayaran Menunggu Konfirmasi</h1>
-                <p>Pembayaran Anda sedang dalam proses verifikasi. Mohon tunggu beberapa saat.</p>
-            @else
-                <h1>Pembayaran Gagal</h1>
-                <p>Terjadi kesalahan saat memproses pembayaran Anda. Silakan coba lagi.</p>
-            @endif
+             @if($status == 'success')
+                 <h1>Pembayaran Berhasil!</h1>
+                 <p>Terima kasih atas pembayaran Anda. Tiket Anda sudah dikonfirmasi.</p>
+             @else
+                 <h1>Pembayaran Gagal</h1>
+                 <p>Terjadi kesalahan saat memproses pembayaran Anda. Silakan coba lagi.</p>
+             @endif
 
             @if(isset($ticket))
                 <div class="details">
